@@ -3,50 +3,69 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LMS Courses</title>
+  <title>Course Manager | LMS</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>LMS Courses</h1>
 
-    <form id="course-form">
-      <h2 id="form-title">Add new course</h2>
-      <input type="hidden" id="course-id">
-
-      <label for="title">Title *</label>
-      <input type="text" id="title" required>
-
-      <label for="description">Description</label>
-      <textarea id="description" rows="2"></textarea>
-
-      <label for="credits">Credits *</label>
-      <input type="number" id="credits" min="0" step="1" value="3" required>
-
-      <label for="instructor">Instructor</label>
-      <input type="text" id="instructor">
-
-      <div class="buttons">
-        <button type="submit" id="save-btn">Add course</button>
-        <button type="button" id="cancel-btn" class="secondary hidden">Cancel</button>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <span class="badge">LMS &middot; Course management</span>
+        <h1>Course Manager</h1>
+        <p>Create, edit and organise the courses of your learning management system in one place.</p>
+        <div class="stats">
+          <div><strong id="stat-count">0</strong><span>courses</span></div>
+          <div><strong id="stat-credits">0</strong><span>total credits</span></div>
+        </div>
       </div>
-      <p id="message"></p>
-    </form>
+      <img class="hero-img" src="hero.svg" alt="Laptop with courses, books and a graduation cap">
+    </div>
+  </header>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Title</th>
-          <th>Description</th>
-          <th>Credits</th>
-          <th>Instructor</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody id="courses-body"></tbody>
-    </table>
-    <p id="empty" class="hidden">No courses yet. Add the first one above.</p>
-  </div>
+  <main class="layout">
+
+    <section class="panel form-panel">
+      <form id="course-form">
+        <h2 id="form-title">Add new course</h2>
+        <input type="hidden" id="course-id">
+
+        <label for="title">Title *</label>
+        <input type="text" id="title" placeholder="e.g. Data Science" required>
+
+        <label for="description">Description</label>
+        <textarea id="description" rows="3" placeholder="What is this course about?"></textarea>
+
+        <div class="row">
+          <div>
+            <label for="credits">Credits *</label>
+            <input type="number" id="credits" min="0" step="1" value="3" required>
+          </div>
+          <div>
+            <label for="instructor">Instructor</label>
+            <input type="text" id="instructor" placeholder="Full name">
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button type="submit" id="save-btn" class="btn primary">Add course</button>
+          <button type="button" id="cancel-btn" class="btn ghost hidden">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel list-panel">
+      <div class="list-head">
+        <h2>All courses</h2>
+        <input type="search" id="search" placeholder="Search by title or instructor...">
+      </div>
+      <div id="courses" class="grid"></div>
+      <p id="empty" class="empty hidden">No courses yet. Add the first one with the form.</p>
+    </section>
+
+  </main>
+
+  <div id="toast"></div>
 
   <script src="app.js"></script>
 </body>

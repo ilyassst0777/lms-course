@@ -1,4 +1,8 @@
+// Frontend logic for the Course Manager page.
+// It talks to the Node.js REST API (server.js) using fetch().
 const API = '/items';
+
+let allCourses = [];
 
 const form = document.getElementById('course-form');
 const formTitle = document.getElementById('form-title');
@@ -9,13 +13,20 @@ const creditsInput = document.getElementById('credits');
 const instructorInput = document.getElementById('instructor');
 const saveBtn = document.getElementById('save-btn');
 const cancelBtn = document.getElementById('cancel-btn');
-const messageEl = document.getElementById('message');
-const tbody = document.getElementById('courses-body');
+const searchInput = document.getElementById('search');
+const grid = document.getElementById('courses');
 const emptyEl = document.getElementById('empty');
+const statCount = document.getElementById('stat-count');
+const statCredits = document.getElementById('stat-credits');
+const toastEl = document.getElementById('toast');
 
-function showMessage(text, isError) {
-  messageEl.textContent = text;
-  messageEl.className = isError ? 'error' : 'ok';
+let toastTimer = null;
+
+function showToast(text, isError) {
+  toastEl.textContent = text;
+  toastEl.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.className = ''; }, 3000);
 }
 
 function resetForm() {
@@ -39,69 +50,107 @@ function startEdit(course) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function makeCell(text) {
-  const td = document.createElement('td');
-  td.textContent = text;
-  return td;
+function makeButton(text, className, onClick) {
+  const btn = document.createElement('button');
+  btn.textContent = text;
+  btn.className = 'btn small ' + className;
+  btn.addEventListener('click', onClick);
+  return btn;
 }
 
-function renderCourses(courses) {
-  tbody.innerHTML = '';
-  emptyEl.classList.toggle('hidden', courses.length > 0);
+function makeCard(course) {
+  const card = document.createElement('div');
+  card.className = 'card';
 
-  courses.forEach(function (course) {
-    const tr = document.createElement('tr');
-    tr.appendChild(makeCell(course.title));
-    tr.appendChild(makeCell(course.description || ''));
-    tr.appendChild(makeCell(course.credits));
-    tr.appendChild(makeCell(course.instructor || ''));
+  const top = document.createElement('div');
+  top.className = 'card-top';
 
-    const actions = document.createElement('td');
-    actions.className = 'actions';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.textContent = course.title.trim().charAt(0).toUpperCase();
 
-    const editBtn = document.createElement('button');
-    editBtn.textContent = 'Edit';
-    editBtn.addEventListener('click', function () { startEdit(course); });
+  const credits = document.createElement('span');
+  credits.className = 'credits';
+  credits.textContent = course.credits + ' credits';
 
-    const deleteBtn = document.createElement('button');
-    deleteBtn.textContent = 'Delete';
-    deleteBtn.className = 'danger';
-    deleteBtn.addEventListener('click', function () { deleteCourse(course); });
+  top.appendChild(avatar);
+  top.appendChild(credits);
 
-    actions.appendChild(editBtn);
-    actions.appendChild(deleteBtn);
-    tr.appendChild(actions);
-    tbody.appendChild(tr);
+  const title = document.createElement('h3');
+  title.textContent = course.title;
+
+  const desc = document.createElement('p');
+  desc.className = 'desc';
+  desc.textContent = course.description || 'No description';
+
+  const instructor = document.createElement('div');
+  instructor.className = 'instructor';
+  instructor.textContent = 'Instructor: ' + (course.instructor || 'not assigned');
+
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+  actions.appendChild(makeButton('Edit', 'ghost', function () { startEdit(course); }));
+  actions.appendChild(makeButton('Delete', 'danger', function () { deleteCourse(course); }));
+
+  card.appendChild(top);
+  card.appendChild(title);
+  card.appendChild(desc);
+  card.appendChild(instructor);
+  card.appendChild(actions);
+  return card;
+}
+
+function renderStats() {
+  statCount.textContent = allCourses.length;
+  statCredits.textContent = allCourses.reduce(function (sum, c) { return sum + c.credits; }, 0);
+}
+
+function renderCourses() {
+  const query = searchInput.value.trim().toLowerCase();
+  const visible = allCourses.filter(function (c) {
+    return c.title.toLowerCase().includes(query) ||
+           (c.instructor || '').toLowerCase().includes(query);
   });
+
+  grid.innerHTML = '';
+  visible.forEach(function (course) { grid.appendChild(makeCard(course)); });
+  emptyEl.classList.toggle('hidden', visible.length > 0);
+  renderStats();
 }
 
+// ===== READ: GET /items =====
 async function loadCourses() {
   try {
     const response = await fetch(API);
-    const courses = await response.json();
-    renderCourses(courses);
+    if (!response.ok) {
+      throw new Error('Server error (HTTP ' + response.status + ')');
+    }
+    allCourses = await response.json();
+    renderCourses();
   } catch (e) {
-    showMessage('Cannot load courses: ' + e.message, true);
+    showToast('Cannot load courses: ' + e.message, true);
   }
 }
 
+// ===== DELETE: DELETE /items/:id =====
 async function deleteCourse(course) {
   if (!confirm('Delete course "' + course.title + '"?')) {
     return;
   }
   try {
     const response = await fetch(API + '/' + course.id, { method: 'DELETE' });
+    const data = await response.json();
     if (!response.ok) {
-      const data = await response.json();
       throw new Error(data.error || 'Delete failed');
     }
-    showMessage('Course deleted', false);
+    showToast('Course deleted (HTTP ' + response.status + ')', false);
     loadCourses();
   } catch (e) {
-    showMessage(e.message, true);
+    showToast(e.message, true);
   }
 }
 
+// ===== CREATE: POST /items   and   UPDATE: PUT /items/:id =====
 form.addEventListener('submit', async function (event) {
   event.preventDefault();
 
@@ -126,17 +175,15 @@ form.addEventListener('submit', async function (event) {
     if (!response.ok) {
       throw new Error(data.error || 'Save failed');
     }
-    showMessage(editingId ? 'Course updated' : 'Course added', false);
+    showToast((editingId ? 'Course updated' : 'Course added') + ' (HTTP ' + response.status + ')', false);
     resetForm();
     loadCourses();
   } catch (e) {
-    showMessage(e.message, true);
+    showToast(e.message, true);
   }
 });
 
-cancelBtn.addEventListener('click', function () {
-  resetForm();
-  showMessage('', false);
-});
+cancelBtn.addEventListener('click', resetForm);
+searchInput.addEventListener('input', renderCourses);
 
 loadCourses();
