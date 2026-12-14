@@ -7,11 +7,15 @@ public class Main {
     // CHANGE ONLY THIS LINE: "postgres" or "mongo"
     private static final String DB = "mongo";
 
-    private static final String MONGO_URI =
-            "mongodb+srv://lmsuser:WKlpH8WfOZcGG9o5@cluster0.mr2f1fh.mongodb.net/?retryWrites=true&w=majority";
+    // The MongoDB connection string contains a password, so it is NOT stored in the code.
+    // It is read from the environment variable MONGO_URI.
+    private static final String MONGO_URI = System.getenv("MONGO_URI");
 
     private static CourseRepository createRepository() {
         if (DB.equals("mongo")) {
+            if (MONGO_URI == null || MONGO_URI.isEmpty()) {
+                throw new IllegalStateException("Environment variable MONGO_URI is not set");
+            }
             return new MongoCourseRepository(MONGO_URI, "lms_db");
         }
         return new PostgresCourseRepository(
