@@ -6,7 +6,7 @@ Creative exam project: entity **Course** in an LMS.
 - **Java application** (`src/main/java/lms`): CRUD for `Course` using the Repository Pattern.
   `CourseRepository` is an interface with two implementations:
   `PostgresCourseRepository` and `MongoCourseRepository`.
-  The database is chosen in one place: the `DB` constant in `Main.java`.
+  The database is chosen in one place: a command-line argument (`postgres` or `mongo`).
 - **Web application** (`web/`): Node.js + Express REST API (PostgreSQL) and an HTML/CSS/JS interface.
 
 ## REST API
